@@ -210,7 +210,7 @@ If you get stuck, please reach out in the `#web-app` channel on [Slack](https://
 git clone https://github.com/your-username/web-app.git
 ```
 
-- We use the `main` branch for releases, hotfixes and special purposes. All regular work on releases flows into the `dev` branch.
+- We use the `master` branch for releases, hotfixes and special purposes. All regular work on releases flows into the `dev` branch.
 
 ```
 git checkout dev
