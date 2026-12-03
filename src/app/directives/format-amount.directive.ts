@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Copyright since 2025 Mifos Initiative
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
@@ -6,16 +6,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { Directive, HostListener, ElementRef, Input, OnInit, inject } from '@angular/core';
+import { Directive, HostListener, ElementRef, Input, OnInit, inject, LOCALE_ID } from '@angular/core';
 import { formatCurrency } from '@angular/common';
 import { NgControl } from '@angular/forms';
-import { LOCALE_ID } from '@angular/core';
 
 @Directive({ selector: '[mifosxFormatAmount]' })
 export class FormatAmountDirective implements OnInit {
   private locale = inject(LOCALE_ID);
   private el = inject(ElementRef);
-  private control = inject(NgControl);
+  private control = inject(NgControl, { optional: true });
 
   format = 'N0';
   digitsInfo = '1.0-0';
@@ -24,21 +23,22 @@ export class FormatAmountDirective implements OnInit {
   @Input() sufix = '';
 
   @Input('mifosxFormatAmount') set _(values: string) {
+    if (!values) {
+      return;
+    }
     const parts: string[] = values.split(':');
     this.currencyCode = parts[0];
     this.displaySymbol = parts.length > 1 ? parts[1] : '$';
     this.digitsInfo = parts.length > 2 ? parts[2] : '1.2-2';
   }
 
-  @HostListener('blur', ['$event.target']) blur(target: any) {
+  @HostListener('blur', ['$event.target']) blur(target: HTMLInputElement) {
     target.value = this.parse(target.value);
   }
-  @HostListener('focus', ['$event.target']) focus(target: any) {
-    if (typeof this.control.value === 'undefined') {
-      target.value = '';
-    } else {
-      target.value = this.control.value;
-    }
+
+  @HostListener('focus', ['$event.target']) focus(target: HTMLInputElement) {
+    const controlValue = this.control?.value;
+    target.value = controlValue == null ? '' : String(controlValue);
   }
 
   ngOnInit() {
@@ -47,10 +47,17 @@ export class FormatAmountDirective implements OnInit {
     });
   }
 
-  parse(value: any) {
+  parse(value: unknown): string {
     if (value === '' || value == null) {
-      return '' + this.sufix;
+      return '';
     }
-    return formatCurrency(value, this.locale, this.displaySymbol, this.currencyCode, this.digitsInfo) + this.sufix;
+    const numericValue = typeof value === 'number' ? value : Number(String(value).trim());
+    if (!Number.isFinite(numericValue)) {
+      return String(value);
+    }
+    return (
+      formatCurrency(numericValue, this.locale, this.displaySymbol ?? '$', this.currencyCode, this.digitsInfo) +
+      this.sufix
+    );
   }
 }
